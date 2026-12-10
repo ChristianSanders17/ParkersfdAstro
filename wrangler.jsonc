@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "parkersfd",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Contact form → email. Uses Cloudflare Email Service (Email Sending).
+  // On the Free plan it can only deliver to *verified destination addresses*
+  // (Email Routing → Destination addresses), which is exactly what we want:
+  // every enquiry goes to the Parker's inbox and nowhere else.
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_destination_addresses": ["parkersfd@gmail.com"]
+    }
+  ],
+
+  // Non-secret settings. Secrets (TURNSTILE_SECRET_KEY) are set with
+  //   npx wrangler secret put TURNSTILE_SECRET_KEY
+  // and locally in .dev.vars (see .dev.vars.example).
+  "vars": {
+    "CONTACT_TO": "parkersfd@gmail.com",
+    "CONTACT_FROM": "website@parkersfd.co.uk"
+  }
+}

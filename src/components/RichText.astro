@@ -1,0 +1,15 @@
+---
+import { PortableText } from 'astro-portabletext';
+import Link from './pt/Link.astro';
+import type { RichText as RT } from '../content/types';
+
+interface Props {
+  value: RT | undefined;
+  class?: string;
+}
+const { value = [], class: className } = Astro.props;
+---
+
+<div class:list={['prose', className]}>
+  <PortableText value={value} components={{ mark: { link: Link } }} />
+</div>

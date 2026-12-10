@@ -1,0 +1,37 @@
+{
+  "name": "parkersfd",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Parker's Independent Family Funeral Directors website (Astro + Sanity, hosted on Cloudflare)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "wrangler types && astro dev",
+    "build": "wrangler types && astro check && astro build",
+    "preview": "astro build && wrangler dev",
+    "deploy": "astro build && wrangler deploy",
+    "check": "astro check",
+    "seed:generate": "node scripts/generate-seed.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ChristianSanders17/ParkersfdAstro"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/sitemap": "^3.7.7",
+    "@fontsource/merriweather": "^5.3.1",
+    "@fontsource/open-sans": "^5.3.1",
+    "@sanity/client": "^8.18.0",
+    "@sanity/image-url": "^2.2.0",
+    "astro": "^7.5.0",
+    "astro-portabletext": "^1.0.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.173.0"
+  }
+}

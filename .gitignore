@@ -1,0 +1,22 @@
+# build output
+dist/
+.astro/
+.wrangler/
+studio/dist/
+studio/.sanity/
+
+# dependencies
+node_modules/
+
+# local env / secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# editors / OS
+.vscode/
+.DS_Store
+worker-configuration.d.ts

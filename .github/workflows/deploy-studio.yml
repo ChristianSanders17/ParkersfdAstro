@@ -1,0 +1,35 @@
+# Redeploy the hosted Sanity Studio (https://parkersfd.sanity.studio)
+# whenever the Studio code changes on main, so it never drifts from the site's
+# schema.
+# Needs a SANITY_AUTH_TOKEN repo secret: a Sanity API token with Deploy Studio
+# permission (sanity.io/manage → project → API → Tokens).
+name: Deploy Sanity Studio
+
+on:
+  push:
+    branches: [main]
+    paths: ['studio/**']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-studio
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - run: npm ci
+      - run: npx sanity deploy --yes --schema-required
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
+          SANITY_STUDIO_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}

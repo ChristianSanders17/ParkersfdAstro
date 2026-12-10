@@ -1,0 +1,5 @@
+seed/
+node_modules/
+dist/
+.sanity/
+.env

@@ -1,0 +1,83 @@
+---
+import Icon from './Icon.astro';
+import type { Testimonial } from '../content/types';
+
+interface Props {
+  items: Testimonial[];
+  /** How many to show before "Read more". */
+  initial?: number;
+}
+const { items, initial = 6 } = Astro.props;
+const first = items.slice(0, initial);
+const rest = items.slice(initial);
+
+const fmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const when = (d?: string) => (d ? fmt.format(new Date(d)) : undefined);
+const paras = (text: string) => text.split(/\n\s*\n/).filter(Boolean);
+---
+
+<div class="reviews">
+  {
+    first.map((t) => (
+      <figure class="review">
+        <Icon name="quote" class="review__mark" />
+        <blockquote>{paras(t.text).map((p) => <p>{p}</p>)}</blockquote>
+        <figcaption>
+          <strong>{t.name}</strong>
+          {t.date && <span>{when(t.date)}</span>}
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+{
+  rest.length > 0 && (
+    <details class="more">
+      <summary class="btn btn--ghost">
+        <span class="more__open">Read {rest.length} more messages from families</span>
+        <span class="more__close">Show fewer</span>
+      </summary>
+      <div class="reviews">
+        {rest.map((t) => (
+          <figure class="review">
+            <Icon name="quote" class="review__mark" />
+            <blockquote>{paras(t.text).map((p) => <p>{p}</p>)}</blockquote>
+            <figcaption>
+              <strong>{t.name}</strong>
+              {t.date && <span>{when(t.date)}</span>}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+<style>
+  .reviews { columns: 1; column-gap: 20px; }
+  @media (min-width: 700px) { .reviews { columns: 2; } }
+  @media (min-width: 1050px) { .reviews { columns: 3; } }
+
+  .review {
+    break-inside: avoid; margin: 0 0 20px;
+    background: #2a2b2b; border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: var(--radius-lg); padding: 28px 28px 24px;
+    position: relative;
+  }
+  .review :global(.review__mark) { width: 34px; height: 34px; color: var(--gold); margin-bottom: 8px; }
+  .review blockquote { margin: 0; color: #e9e7e1; font-size: 0.98rem; line-height: 1.75; }
+  .review blockquote p:last-child { margin-bottom: 0; }
+  .review figcaption {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
+    margin-top: 18px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / 0.1);
+    font-size: 0.9rem;
+  }
+  .review figcaption strong { color: var(--gold); }
+  .review figcaption span { color: #a9a69d; }
+
+  .more { margin-top: 12px; }
+  .more summary { list-style: none; margin: 0 auto 32px; width: fit-content; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more[open] .more__open, .more:not([open]) .more__close { display: none; }
+</style>

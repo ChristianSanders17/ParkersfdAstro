@@ -1,0 +1,64 @@
+---
+import { Image } from 'astro:assets';
+import saif from '../assets/images/saif_logo.png';
+import nafd from '../assets/images/nafd_logo.png';
+import Icon from './Icon.astro';
+import { getContent } from '../lib/content';
+
+const { settings } = await getContent();
+const tel = settings.phone.replace(/\s/g, '');
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="container footer__grid">
+    <div class="footer__about">
+      <p class="footer__brand">{settings.name}</p>
+      <p>{settings.strapline}. Contact us 24 hours a day, 7 days a week.</p>
+      <ul class="footer__contact">
+        <li><Icon name="phone" /><a href={`tel:${tel}`}>{settings.phone}</a></li>
+        <li><Icon name="mail" /><a href={`mailto:${settings.email}`}>{settings.email}</a></li>
+        <li><Icon name="facebook" /><a href={settings.facebookUrl} rel="noopener" target="_blank">Facebook</a></li>
+      </ul>
+    </div>
+
+    {
+      settings.offices.map((o) => (
+        <address class="footer__office">
+          <p class="footer__heading">{o.name}</p>
+          {o.addressLines.map((line) => <span>{line}</span>)}
+        </address>
+      ))
+    }
+
+    <div class="footer__logos">
+      <p class="footer__heading">Members of</p>
+      <div class="footer__logo-row">
+        <Image src={saif} alt="SAIF – National Society of Allied and Independent Funeral Directors" width={110} />
+        <Image src={nafd} alt="NAFD – National Association of Funeral Directors" width={84} />
+      </div>
+    </div>
+  </div>
+  <div class="footer__bottom">
+    <div class="container">© {settings.name} Funeral Directors {year}</div>
+  </div>
+</footer>
+
+<style>
+  .footer { background: var(--charcoal); color: #cfccc4; font-size: 0.95rem; }
+  .footer__grid {
+    display: grid; gap: 40px; padding-block: 64px 48px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+  @media (min-width: 1000px) { .footer__grid { grid-template-columns: 1.6fr 1fr 1fr 1.2fr; } }
+  .footer__brand { font-family: var(--font-brand); font-size: 2.4rem; line-height: 1; color: var(--white); margin-bottom: 12px; }
+  .footer__heading { font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.78rem; color: var(--gold); margin-bottom: 12px; }
+  .footer__office { font-style: normal; display: grid; }
+  .footer__contact { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .footer__contact li { display: flex; align-items: center; gap: 10px; }
+  .footer__contact :global(svg) { width: 18px; height: 18px; color: var(--gold); flex: none; }
+  .footer a { color: var(--white); text-decoration: none; }
+  .footer a:hover { color: var(--gold); }
+  .footer__logo-row { display: flex; align-items: center; gap: 20px; background: var(--white); border-radius: var(--radius); padding: 14px 18px; width: fit-content; }
+  .footer__bottom { border-top: 1px solid rgb(255 255 255 / 0.08); padding-block: 18px; font-size: 0.85rem; color: #9d9a92; }
+</style>

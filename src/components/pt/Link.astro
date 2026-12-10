@@ -1,0 +1,12 @@
+---
+// Portable Text link mark: external links and PDFs open in a new tab.
+import type { MarkProps } from 'astro-portabletext/types';
+
+type Props = MarkProps<{ href?: string }>;
+const { node } = Astro.props;
+const href = node.markDef.href ?? '#';
+const external = /^https?:\/\//.test(href) && !href.includes('parkersfd.co.uk');
+const newTab = external || href.endsWith('.pdf');
+---
+
+<a href={href} target={newTab ? '_blank' : undefined} rel={external ? 'noopener' : undefined}><slot /></a>

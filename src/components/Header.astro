@@ -1,0 +1,142 @@
+---
+import { Image } from 'astro:assets';
+import rose from '../assets/images/rose.png';
+import Icon from './Icon.astro';
+import { getContent } from '../lib/content';
+
+const { settings } = await getContent();
+const tel = settings.phone.replace(/\s/g, '');
+
+const links = [
+  { label: 'Our family', href: '/#family' },
+  { label: 'Our service', href: '/#service' },
+  { label: 'Prices', href: '/#prices' },
+  { label: 'Locations', href: '/#locations' },
+  { label: 'Transport', href: '/#transport' },
+  { label: 'Planning ahead', href: '/#planning' },
+  { label: 'Feedback', href: '/#feedback' },
+];
+---
+
+<div class="topbar">
+  <div class="container topbar__inner">
+    <span><Icon name="clock" class="topbar__icon" /> <span class="topbar__long">Here for you 24 hours a day, 7 days a week</span><span class="topbar__short">Here for you 24/7</span></span>
+    <a href={`tel:${tel}`} class="topbar__phone">{settings.phone}</a>
+  </div>
+</div>
+
+<header class="header">
+  <div class="container header__inner">
+    <a href="/" class="brand" aria-label={`${settings.name} ${settings.strapline}, home`}>
+      <Image src={rose} alt="" width={44} height={47} class="brand__rose" loading="eager" />
+      <span class="brand__text">
+        <span class="brand__name">{settings.name}</span>
+        <span class="brand__tag">{settings.strapline}</span>
+      </span>
+    </a>
+
+    <button class="menu-toggle" popovertarget="site-nav" aria-label="Open menu">
+      <Icon name="menu" />
+    </button>
+
+    <nav id="site-nav" class="nav" popover aria-label="Main">
+      <button class="nav__close" popovertarget="site-nav" popovertargetaction="hide" aria-label="Close menu">
+        <Icon name="close" />
+      </button>
+      <ul class="nav__list">
+        {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      </ul>
+      <a href="/#contact" class="btn btn--dark nav__cta">Contact us</a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  // In the mobile menu, close the panel first, then jump to the section
+  // (closing the popover mid-click otherwise cancels the scroll).
+  const nav = document.getElementById('site-nav');
+  nav?.addEventListener('click', (e) => {
+    const link = (e.target as HTMLElement).closest('a');
+    if (!link || !nav.matches(':popover-open')) return;
+    const url = new URL(link.href);
+    const target = url.pathname === location.pathname && url.hash ? document.querySelector(url.hash) : null;
+    nav.hidePopover();
+    if (target) {
+      e.preventDefault();
+      history.pushState(null, '', url.hash);
+      requestAnimationFrame(() => target.scrollIntoView());
+    }
+  });
+</script>
+
+<style>
+  .topbar { background: var(--charcoal); color: #d9d6cd; font-size: 0.875rem; }
+  .topbar__inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; }
+  .topbar__inner > span { display: inline-flex; align-items: center; gap: 8px; }
+  .topbar :global(.topbar__icon) { width: 16px; height: 16px; color: var(--gold); }
+  .topbar__phone { color: var(--gold); font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .topbar__phone:hover { color: var(--white); }
+  .topbar__short { display: none; }
+  @media (max-width: 560px) { .topbar__long { display: none; } .topbar__short { display: inline; } }
+
+  .header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgb(251 250 246 / 0.92);
+    backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--stone-line);
+  }
+  .header__inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: var(--header-h); }
+
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+  .brand__rose { width: 40px; height: auto; }
+  .brand__text { display: grid; line-height: 1; }
+  .brand__name { font-family: var(--font-brand); font-size: 2.1rem; line-height: 0.95; }
+  .brand__tag { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-top: 4px; }
+  @media (max-width: 420px) { .brand__tag { font-size: 0.6rem; letter-spacing: 0.04em; } .brand__name { font-size: 1.8rem; } }
+
+  .menu-toggle, .nav__close {
+    display: inline-grid; place-items: center;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1.5px solid var(--stone-line); background: var(--white); color: var(--ink); cursor: pointer;
+  }
+  .menu-toggle :global(svg), .nav__close :global(svg) { width: 22px; height: 22px; }
+
+  /* Mobile: the nav is a popover panel. */
+  .nav {
+    inset: 0 0 0 auto; margin: 0;
+    width: min(88vw, 360px); height: 100dvh; max-height: none;
+    border: 0; padding: 20px 24px 32px;
+    background: var(--charcoal); color: var(--white);
+    flex-direction: column; gap: 8px;
+  }
+  .nav:popover-open { display: flex; }
+  .nav::backdrop { background: rgb(0 0 0 / 0.55); }
+  .nav__close { align-self: flex-end; background: transparent; color: var(--white); border-color: rgb(255 255 255 / 0.25); }
+  .nav__list { list-style: none; padding: 0; margin: 8px 0 24px; display: grid; }
+  .nav__list a {
+    display: block; padding: 14px 4px; border-bottom: 1px solid rgb(255 255 255 / 0.1);
+    color: var(--white); text-decoration: none; font-weight: 600; font-size: 1.1rem;
+  }
+  .nav__list a:hover { color: var(--gold); }
+  .nav__cta { background: var(--gold); color: var(--ink); }
+
+  /* Desktop: the same element sits inline in the header. */
+  @media (min-width: 1100px) {
+    .menu-toggle, .nav__close { display: none; }
+    .nav, .nav:popover-open {
+      display: flex; position: static; inset: auto; width: auto; height: auto;
+      flex-direction: row; align-items: center; gap: 28px;
+      padding: 0; background: none; color: inherit; overflow: visible;
+    }
+    .nav__list { display: flex; gap: 22px; margin: 0; }
+    .nav__list a { padding: 6px 0; border: 0; color: var(--ink); font-size: 0.95rem; position: relative; }
+    .nav__list a::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+      background: var(--gold); transform: scaleX(0); transition: transform 0.2s; transform-origin: left;
+    }
+    .nav__list a:hover { color: var(--ink); }
+    .nav__list a:hover::after { transform: scaleX(1); }
+    .nav__cta { background: var(--ink); color: var(--white); min-height: 42px; padding: 10px 20px; }
+    .nav__cta:hover { background: var(--gold); color: var(--ink); }
+  }
+</style>

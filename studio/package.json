@@ -1,0 +1,27 @@
+{
+  "name": "parkersfd-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build --yes",
+    "deploy": "sanity deploy --schema-required",
+    "import-seed": "sanity dataset import seed/content.ndjson production --replace"
+  },
+  "engines": {
+    "node": ">=22.21"
+  },
+  "dependencies": {
+    "@sanity/icons": "^5.4.1",
+    "@sanity/vision": "^7.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^7.0.0",
+    "styled-components": "^6.7.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,395 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Image from '../components/Image.astro';
+import Icon from '../components/Icon.astro';
+import RichText from '../components/RichText.astro';
+import Testimonials from '../components/Testimonials.astro';
+import ContactForm from '../components/ContactForm.astro';
+import { Image as AstroImage } from 'astro:assets';
+import saif from '../assets/images/saif_logo.png';
+import nafd from '../assets/images/nafd_logo.png';
+import { getContent } from '../lib/content';
+
+const { settings, home, testimonials } = await getContent();
+const { hero, about, team, services, prices, locations, transport, planning, feedback, contact } = home;
+const tel = settings.phone.replace(/\s/g, '');
+const mapSrc = (q: string) => `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed`;
+const mapLink = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+---
+
+<Layout>
+  <Header />
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <Image
+        img={hero.image}
+        widths={[640, 960, 1280, 1920, 2400]}
+        sizes="100vw"
+        class="hero__img"
+        loading="eager"
+        fetchpriority="high"
+      />
+      <div class="hero__shade"></div>
+      <div class="container hero__content">
+        <p class="eyebrow">Newton Abbot &amp; Bovey Tracey</p>
+        <h1 class="hero__title">{hero.heading}</h1>
+        <p class="hero__lead">{hero.lead}</p>
+        <div class="btn-row">
+          <a href={`tel:${tel}`} class="btn btn--gold"><Icon name="phone" /> Call {settings.phone}</a>
+          <a href="#contact" class="btn btn--ghost">Send us a message</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reassurance strip -->
+    <div class="assure">
+      <div class="container assure__grid">
+        <div class="assure__item">
+          <Icon name="clock" />
+          <div><strong>24 hours, 7 days a week</strong><span>Always on the other end of the phone</span></div>
+        </div>
+        <div class="assure__item">
+          <Icon name="pin" />
+          <div><strong>Two local offices</strong><span>Newton Abbot and Bovey Tracey</span></div>
+        </div>
+        <div class="assure__item assure__logos">
+          <AstroImage src={saif} alt="SAIF member" width={72} />
+          <AstroImage src={nafd} alt="NAFD member" width={52} />
+          <div><strong>Fully qualified</strong><span>SAIF, BIFD and NAFD</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- About -->
+    <section class="section" id="about">
+      <div class="container split">
+        <div>
+          <p class="eyebrow">Independent &amp; family run</p>
+          <h2>{about.heading}</h2>
+          <RichText value={about.body} />
+        </div>
+        <div class="photo photo--portrait">
+          <Image img={about.image} widths={[480, 720, 960]} sizes="(min-width: 900px) 45vw, 100vw" aspect={4 / 5} />
+        </div>
+      </div>
+    </section>
+
+    <!-- Family / team -->
+    <section class="section section--stone" id="family">
+      <div class="container">
+        <div class="split split--reverse team-intro">
+          <div>
+            <p class="eyebrow">{team.tagline}</p>
+            <h2>{team.heading}</h2>
+            <RichText value={team.body} />
+          </div>
+          <div class="photo">
+            <Image img={team.groupPhoto} widths={[480, 720, 960, 1200]} sizes="(min-width: 900px) 45vw, 100vw" aspect={1} />
+          </div>
+        </div>
+        <ul class="team">
+          {
+            team.members.map((m) => (
+              <li class="team__card">
+                <div class="team__photo">
+                  <Image img={m.photo} widths={[240, 360, 480]} sizes="(min-width: 1000px) 16vw, (min-width: 600px) 30vw, 45vw" aspect={4 / 5} />
+                </div>
+                <span class="team__name">{m.name}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- Service -->
+    <section class="section" id="service">
+      <div class="container narrow service">
+        <p class="eyebrow">Every step of the way</p>
+        <h2>{services.heading}</h2>
+        <RichText value={services.body} class="lead-first" />
+      </div>
+    </section>
+
+    <!-- Prices -->
+    <section class="section section--stone" id="prices">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Clear, published pricing</p>
+          <h2>{prices.heading}</h2>
+          <p class="lead">{prices.intro}</p>
+        </div>
+        <ul class="docs">
+          {
+            prices.documents.map((d) => (
+              <li>
+                <a class="doc" href={d.url} target="_blank">
+                  <span class="doc__icon"><Icon name="file" /></span>
+                  <span class="doc__title">{d.title}</span>
+                  <span class="doc__meta">PDF <Icon name="download" /></span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- Locations -->
+    <section class="section" id="locations">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <p class="eyebrow">Visit us</p>
+          <h2>{locations.heading}</h2>
+          <p class="lead">{locations.intro}</p>
+        </div>
+        {
+          locations.videoUrl && (
+            <div class="video">
+              <iframe
+                src={locations.videoUrl}
+                title="A video tour of Parker's Newton Abbot premises"
+                loading="lazy"
+                allow="fullscreen"
+                allowfullscreen
+              />
+            </div>
+          )
+        }
+        <div class="offices">
+          {
+            settings.offices.map((o) => (
+              <article class="office">
+                <div class="office__map">
+                  <iframe src={mapSrc(o.mapQuery)} title={`Map of our ${o.name} office`} loading="lazy" referrerpolicy="no-referrer-when-downgrade" />
+                </div>
+                <div class="office__body">
+                  <h3>{o.name} office</h3>
+                  {o.note && <p class="office__note">{o.note}</p>}
+                  <address>{o.addressLines.join(', ')}</address>
+                  <a class="office__directions" href={mapLink(o.mapQuery)} target="_blank" rel="noopener">
+                    Get directions <Icon name="arrow" />
+                  </a>
+                  <ul class="office__services">
+                    {o.services.map((s) => <li>{s}</li>)}
+                  </ul>
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Transport -->
+    <section class="section section--stone" id="transport">
+      <div class="container">
+        <div class="split transport-intro">
+          <div>
+            <p class="eyebrow">Arriving with dignity</p>
+            <h2>{transport.heading}</h2>
+          </div>
+          <RichText value={transport.body} />
+        </div>
+        <div class="gallery">
+          {
+            transport.images.map((img, i) => (
+              <div class:list={['photo', `gallery__item gallery__item--${i}`]}>
+                <Image img={img} widths={[480, 800, 1200]} sizes="(min-width: 900px) 50vw, 100vw" aspect={i === 2 ? 16 / 10 : 4 / 3} />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Planning ahead -->
+    <section class="section" id="planning">
+      <div class="container planning">
+        <div class="planning__aside">
+          <p class="eyebrow">Planning ahead</p>
+          <h2>{planning.heading}</h2>
+          <div class="planning__card">
+            <p>Talk to us about a funeral plan, with no obligation.</p>
+            <div class="btn-row">
+              {
+                planning.brochure && (
+                  <a href={planning.brochure.url} target="_blank" class="btn btn--dark">
+                    <Icon name="download" /> {planning.brochure.title}
+                  </a>
+                )
+              }
+              <a href="#contact" class="btn btn--outline">Ask us about plans</a>
+            </div>
+          </div>
+        </div>
+        <div>
+          <RichText value={planning.body} />
+          <p class="small-print">{planning.smallPrint}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feedback -->
+    <section class="section section--dark" id="feedback">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <p class="eyebrow">In their words</p>
+          <h2>{feedback.heading}</h2>
+          <p class="lead">
+            {feedback.intro} Email us at <a href={`mailto:${settings.email}?subject=Feedback`}>{settings.email}</a>.
+          </p>
+        </div>
+        <Testimonials items={testimonials} />
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section class="section section--stone" id="contact">
+      <div class="container contact">
+        <div>
+          <p class="eyebrow">Get in touch</p>
+          <h2>{contact.heading}</h2>
+          <p class="lead">{contact.intro}</p>
+          <ul class="contact__list">
+            <li>
+              <span class="contact__icon"><Icon name="phone" /></span>
+              <div><span>Call us, day or night</span><a href={`tel:${tel}`} class="contact__big">{settings.phone}</a></div>
+            </li>
+            <li>
+              <span class="contact__icon"><Icon name="mail" /></span>
+              <div><span>Email</span><a href={`mailto:${settings.email}`}>{settings.email}</a></div>
+            </li>
+            {
+              settings.offices.map((o) => (
+                <li>
+                  <span class="contact__icon"><Icon name="pin" /></span>
+                  <div><span>{o.name}</span>{o.addressLines.join(', ')}</div>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <ContactForm />
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  /* Hero */
+  .hero { position: relative; isolation: isolate; min-height: min(86vh, 760px); display: grid; align-items: end; color: var(--white); overflow: hidden; }
+  .hero :global(.hero__img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+  .hero :global(picture) { position: absolute; inset: 0; z-index: -2; }
+  .hero__shade {
+    position: absolute; inset: 0; z-index: -1;
+    background:
+      linear-gradient(90deg, rgb(20 20 20 / 0.78) 0%, rgb(20 20 20 / 0.45) 55%, rgb(20 20 20 / 0.15) 100%),
+      linear-gradient(0deg, rgb(20 20 20 / 0.6) 0%, transparent 50%);
+  }
+  .hero__content { padding-block: 120px 72px; max-width: var(--max); }
+  .hero .eyebrow { color: var(--gold); margin-bottom: 28px; }
+  .hero__title {
+    font-family: var(--font-brand); font-weight: 400; color: var(--white);
+    font-size: clamp(3rem, 1.6rem + 6vw, 6.2rem); line-height: 0.95; max-width: 11ch; margin-bottom: 20px;
+  }
+  .hero__lead { font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem); max-width: 38ch; color: #f1efe9; margin-bottom: 32px; }
+
+  /* Reassurance strip */
+  .assure { background: var(--white); border-bottom: 1px solid var(--stone-line); }
+  .assure__grid { display: grid; gap: 4px 32px; padding-block: 20px; }
+  @media (min-width: 860px) { .assure__grid { grid-template-columns: repeat(3, 1fr); padding-block: 28px; } }
+  .assure__item { display: flex; align-items: center; gap: 14px; padding-block: 8px; }
+  .assure__item > :global(svg) { width: 28px; height: 28px; color: var(--gold-deep); flex: none; }
+  .assure__item div { display: grid; line-height: 1.35; }
+  .assure__item strong { font-family: var(--font-head); font-size: 1rem; }
+  .assure__item span { font-size: 0.9rem; color: var(--ink-soft); }
+  .assure__logos :global(img) { flex: none; height: auto; }
+
+  /* About */
+  .photo--portrait { max-width: 520px; justify-self: center; width: 100%; }
+
+  /* Team */
+  .team-intro { margin-bottom: clamp(40px, 6vw, 72px); }
+  .team { list-style: none; padding: 0; margin: 0; display: grid; gap: 20px; grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 600px) { .team { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1000px) { .team { grid-template-columns: repeat(6, 1fr); } }
+  .team__card { text-align: center; }
+  .team__photo { border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); background: var(--stone-line); aspect-ratio: 4 / 5; }
+  .team__photo :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 0.4s; }
+  .team__card:hover .team__photo :global(img) { transform: scale(1.03); }
+  .team__name { display: block; margin-top: 12px; font-family: var(--font-head); font-weight: 700; }
+
+  /* Service */
+  .service { text-align: center; }
+  .service .eyebrow { justify-content: center; }
+  .service :global(.prose p:first-child) { font-size: 1.25rem; font-family: var(--font-head); line-height: 1.6; color: var(--ink); }
+  .service :global(.prose) { color: var(--ink-soft); }
+
+  /* Prices */
+  .docs { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .doc {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px;
+    height: 100%; padding: 18px 20px;
+    background: var(--white); border: 1px solid var(--stone-line); border-radius: var(--radius);
+    color: var(--ink); text-decoration: none; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  }
+  .doc:hover { color: var(--ink); border-color: var(--gold); box-shadow: var(--shadow); transform: translateY(-2px); }
+  .doc__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--gold-soft); color: var(--gold-deep); }
+  .doc__icon :global(svg) { width: 22px; height: 22px; }
+  .doc__title { font-weight: 600; line-height: 1.35; }
+  .doc__meta { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-soft); }
+  .doc__meta :global(svg) { width: 16px; height: 16px; }
+
+  /* Locations */
+  .video { position: relative; aspect-ratio: 16 / 9; max-width: 900px; margin: 0 auto clamp(40px, 6vw, 72px); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg); background: var(--charcoal); }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .offices { display: grid; gap: 28px; }
+  @media (min-width: 900px) { .offices { grid-template-columns: 1fr 1fr; } }
+  .office { background: var(--white); border: 1px solid var(--stone-line); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+  .office__map { aspect-ratio: 16 / 9; background: var(--stone); }
+  .office__map iframe { width: 100%; height: 100%; border: 0; }
+  .office__body { padding: 28px clamp(22px, 3vw, 32px) 32px; }
+  .office__body h3 { margin-bottom: 6px; }
+  .office__note { display: inline-block; background: var(--gold-soft); color: var(--gold-deep); font-weight: 700; font-size: 0.85rem; padding: 2px 10px; border-radius: 999px; margin-bottom: 10px; }
+  .office address { font-style: normal; color: var(--ink-soft); }
+  .office__directions { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin: 6px 0 18px; text-decoration: none; }
+  .office__directions :global(svg) { width: 18px; height: 18px; }
+  .office__services { list-style: none; padding: 18px 0 0; margin: 0; border-top: 1px solid var(--stone-line); display: grid; gap: 6px 20px; }
+  @media (min-width: 520px) { .office__services { grid-template-columns: 1fr 1fr; } }
+  .office__services li { padding-left: 26px; background: url('/rose.png') no-repeat 0 0.3em / 16px auto; font-size: 0.95rem; }
+
+  /* Transport */
+  .transport-intro { align-items: start; margin-bottom: clamp(32px, 5vw, 56px); }
+  .gallery { display: grid; gap: 20px; }
+  @media (min-width: 760px) {
+    .gallery { grid-template-columns: 1fr 1fr; }
+    .gallery__item--2 { grid-column: 1 / -1; }
+  }
+
+  /* Planning */
+  .planning { display: grid; gap: clamp(32px, 5vw, 72px); }
+  @media (min-width: 960px) {
+    .planning { grid-template-columns: 0.9fr 1.4fr; align-items: start; }
+    .planning__aside { position: sticky; top: calc(var(--header-h) + 32px); }
+  }
+  .planning__card { background: var(--stone); border-radius: var(--radius-lg); padding: 24px; margin-top: 8px; border-left: 4px solid var(--gold); }
+  .small-print { font-size: 0.8rem; line-height: 1.6; color: var(--ink-soft); border-top: 1px solid var(--stone-line); padding-top: 18px; margin-top: 28px; }
+
+  /* Contact */
+  .contact { display: grid; gap: clamp(32px, 5vw, 64px); }
+  @media (min-width: 960px) { .contact { grid-template-columns: 0.9fr 1.2fr; align-items: start; } }
+  .contact__list { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 18px; }
+  .contact__list li { display: flex; gap: 14px; align-items: flex-start; }
+  .contact__list li div { display: grid; line-height: 1.45; }
+  .contact__list li div > span { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+  .contact__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--white); color: var(--gold-deep); border: 1px solid var(--stone-line); flex: none; }
+  .contact__icon :global(svg) { width: 20px; height: 20px; }
+  .contact__big { font-family: var(--font-head); font-size: 1.5rem; font-weight: 700; color: var(--ink); text-decoration: none; }
+</style>

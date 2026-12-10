@@ -1,0 +1,181 @@
+# Sanity-check dependency changes (mainly Dependabot PRs) before merging:
+# install exactly what the lockfile says, verify every package's npm registry
+# signature, and make sure the site and Studio still build.
+#
+# Dependabot minor/patch PRs (grouped or security) then merge themselves once
+# every check has passed, including the host's own preview build. Majors are
+# left for a person. Nothing to set up in the repo settings: no auto-merge
+# setting, no branch protection.
+name: Check dependencies
+
+on:
+  pull_request:
+    paths:
+      - '**/package.json'
+      - '**/package-lock.json'
+      - '**/.npmrc'
+      - '.github/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: site
+            dir: .
+            build: npm run build
+          - name: studio
+            dir: studio
+            build: npx sanity build --yes
+            # The Studio's tsconfig is self-contained, so it doesn't need the
+            # root packages (matches deploy-studio.yml).
+            root_install: false
+    name: ${{ matrix.name }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ${{ matrix.dir }}/package-lock.json
+      # .npmrc sets ignore-scripts, so nothing in the tree runs code on install.
+      - if: matrix.root_install
+        run: npm ci
+        working-directory: .
+      - run: npm ci
+      # Verify every package's registry signature and provenance attestations.
+      # On GitHub's runners the attestation part often fails at random: one
+      # package each run ("has attestations but no corresponding public key",
+      # or "invalid attestations"), a different one next time, while the same
+      # lockfile verifies cleanly anywhere else. So after three tries an
+      # attestation-only failure is a warning, not a failure. A registry
+      # signature problem (a tampered or unsigned tarball) still fails the job.
+      # The trade-off: when npm stops at an attestation error it doesn't finish
+      # checking the rest, so that run hasn't verified every signature.
+      - name: npm audit signatures
+        run: |
+          for i in 1 2 3; do
+            if npm audit signatures > audit.log 2>&1; then cat audit.log; exit 0; fi
+            cat audit.log
+            [ "$i" = 3 ] || sleep 20
+          done
+          if grep -iE 'registry signature|EINTEGRITYSIGNATURE' audit.log | grep -qiv 'have verified registry signatures'; then
+            echo "::error::Registry signature check failed."; exit 1
+          fi
+          if grep -qE 'has attestations|invalid attestations' audit.log; then
+            echo "::warning::npm audit signatures: attestation check failed three times (see log), carrying on."
+            exit 0
+          fi
+          exit 1
+      # Report known vulnerabilities without failing the job (yet).
+      - run: npm audit --omit=dev || true
+      - run: ${{ matrix.build }}
+
+  # Merge Dependabot's minor/patch PRs once everything is green. The security bot
+  # reports anything left open (majors, failures) in its daily Slack digest.
+  auto-merge:
+    needs: check
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # merge
+      pull-requests: write   # merge
+      actions: write         # start the deploy workflow (see below)
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v3
+      # update-type is the biggest change in the PR, so a group with one major
+      # bump in it is left for a person too. fetch-metadata can't read the
+      # titles of grouped security PRs ("... in the npm-security group across 1
+      # directory") and returns no update-type for them, so in that case work it
+      # out from the lockfiles the PR changes: compare each direct dependency's
+      # version on the base and the PR (transitive 0.x packages jump minors all
+      # the time, and Dependabot ignores them too). As with ^ ranges, 0.x counts
+      # the minor as the major.
+      - id: type
+        name: Work out the biggest version change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.html_url }}
+          META_TYPE: ${{ steps.meta.outputs.update-type }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$META_TYPE" ]; then echo "update-type=$META_TYPE" >> "$GITHUB_OUTPUT"; exit 0; fi
+          locks=$(gh pr diff "$PR" --name-only | grep -E '(^|/)package-lock\.json$' || true)
+          if [ -z "$locks" ]; then
+            echo "No update-type and no lockfile changed."
+            echo "update-type=unknown" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          lock() { gh api "repos/$GH_REPO/contents/$1?ref=$2" -H 'Accept: application/vnd.github.raw'; }
+          : > majors.txt
+          for f in $locks; do
+            lock "$f" "$BASE_SHA" > base.json || echo '{"packages":{}}' > base.json
+            lock "$f" "$HEAD_SHA" > head.json
+            jq -rn --arg f "$f" --slurpfile b base.json --slurpfile h head.json '
+              def key: split(".") | if .[0] == "0" then .[0:2] else .[0:1] end;
+              ($b[0].packages) as $old
+              | ($h[0].packages[""] | [.dependencies, .devDependencies, .optionalDependencies]
+                 | map(keys? // []) | add | map("node_modules/" + .)) as $direct
+              | $h[0].packages | to_entries[]
+              | select(.key as $k | $direct | index($k))
+              | select($old[.key].version and .value.version and $old[.key].version != .value.version)
+              | select(($old[.key].version | key) != (.value.version | key))
+              | "\($f): \(.key) \($old[.key].version) -> \(.value.version)"' >> majors.txt
+          done
+          if [ -s majors.txt ]; then
+            echo "Major bumps:"; cat majors.txt
+            echo "update-type=version-update:semver-major" >> "$GITHUB_OUTPUT"
+          else
+            echo "No major bumps in: $locks"
+            echo "update-type=version-update:semver-minor" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Leave majors for a person
+        if: ${{ !contains(fromJSON('["version-update:semver-minor","version-update:semver-patch"]'), steps.type.outputs.update-type) }}
+        env:
+          TYPE: ${{ steps.type.outputs.update-type }}
+        run: echo "::notice::Not merging automatically (update-type '$TYPE'), leaving it for a person."
+      - name: Merge when every other check has passed
+        if: contains(fromJSON('["version-update:semver-minor","version-update:semver-patch"]'), steps.type.outputs.update-type)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.html_url }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          # Wait for the rest (e.g. the host's preview build), up to 30 minutes.
+          # Cloudflare's "Workers Builds" check is left out: on every branch but
+          # main it reports a failure within a second without building anything
+          # (builds for non-production branches are off), so it tells us
+          # nothing. The `check` job above has already built the site, and if
+          # main's build did break, Cloudflare keeps serving the last good deploy.
+          for i in $(seq 60); do
+            buckets=$(gh pr checks "$PR" --json name,bucket \
+              --jq '[.[] | select(.name != "auto-merge" and (.name | startswith("Workers Builds") | not)) | .bucket] | unique | join(" ")') || true
+            case " $buckets " in
+              *" fail "*|*" cancel "*) echo "A check failed ($buckets): leaving it for a person."; exit 1 ;;
+              *" pending "*) sleep 30 ;;
+              *) break ;;
+            esac
+          done
+          case " $buckets " in *" pending "*) echo "Checks still running after 30 minutes."; exit 1 ;; esac
+          gh pr merge "$PR" --squash || gh pr merge "$PR" --merge
+          # A merge made with this workflow's token doesn't trigger other workflows'
+          # `push` runs, so start the Studio deploy by hand when the Studio changed.
+          # Add any other push-triggered deploy workflow the same way (it needs
+          # `workflow_dispatch`). The host's own Git integration deploys as normal.
+          if gh pr diff "$PR" --name-only | grep -q '^studio/'; then
+            gh workflow run deploy-studio.yml --ref "$BASE"
+          fi

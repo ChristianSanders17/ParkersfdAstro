@@ -1,0 +1,103 @@
+---
+import '@fontsource/open-sans/400.css';
+import '@fontsource/open-sans/600.css';
+import '@fontsource/open-sans/700.css';
+import '@fontsource/merriweather/400.css';
+import '@fontsource/merriweather/700.css';
+import '../styles/global.css';
+import { getImage } from 'astro:assets';
+import shopImage from '../assets/images/shopv2.png';
+import roseImage from '../assets/images/rose.png';
+import { getContent } from '../lib/content';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { settings } = await getContent();
+const { title, description = settings.seoDescription, noindex = false } = Astro.props;
+
+const fullTitle = title ? `${title} | ${settings.name}` : `${settings.name} | Independent funeral directors`;
+// Canonical always points at the live domain, never a preview URL.
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const site = Astro.site!.href.replace(/\/$/, '');
+const ogImage = await getImage({ src: shopImage, width: 1200, format: 'jpg' });
+const logo = await getImage({ src: roseImage, width: 256, format: 'png' });
+const favicon = await getImage({ src: roseImage, width: 64, format: 'png' });
+const touchIcon = await getImage({ src: roseImage, width: 180, format: 'png' });
+const tel = settings.phone.replace(/\s/g, '');
+
+// One connected graph: the organisation plus each office as a LocalBusiness.
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${site}/#organization`,
+      name: "Parker's Independent Family Funeral Directors",
+      alternateName: settings.name,
+      url: `${site}/`,
+      logo: new URL(logo.src, Astro.site).href,
+      telephone: tel,
+      email: settings.email,
+      sameAs: [settings.facebookUrl],
+      subOrganization: settings.offices.map((_, i) => ({ '@id': `${site}/#office-${i + 1}` })),
+    },
+    { '@type': 'WebSite', '@id': `${site}/#website`, url: `${site}/`, name: settings.name, publisher: { '@id': `${site}/#organization` } },
+    ...settings.offices.map((o, i) => ({
+      '@type': 'LocalBusiness',
+      '@id': `${site}/#office-${i + 1}`,
+      name: `Parker's Funeral Directors, ${o.name}`,
+      parentOrganization: { '@id': `${site}/#organization` },
+      telephone: tel,
+      email: settings.email,
+      image: new URL(ogImage.src, Astro.site).href,
+      openingHours: 'Mo-Su 00:00-23:59',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: o.addressLines[0],
+        addressLocality: o.addressLines[1],
+        addressRegion: o.addressLines[2],
+        postalCode: o.addressLines[o.addressLines.length - 1],
+        addressCountry: 'GB',
+      },
+    })),
+  ],
+}).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#252626" />
+    <link rel="icon" type="image/png" href={favicon.src} />
+    <link rel="apple-touch-icon" href={touchIcon.src} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={settings.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(ogImage.src, Astro.site).href} />
+    <meta property="og:image:alt" content="The Parker family outside their shop front" />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {!noindex && <script type="application/ld+json" set:html={jsonLd} />}
+
+    <!-- MyFonts pageview counter: required by the Beurre webfont licence. -->
+    <link rel="stylesheet" href="https://hello.myfonts.net/count/2dc880" media="print" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <slot />
+  </body>
+</html>

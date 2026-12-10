@@ -1,0 +1,16 @@
+# Old Gatsby PDF URLs (content-hashed) → the Prices section of the home page.
+# Deliberately not to a copy of the PDF: once price lists are edited in
+# Sanity, a static copy would go out of date, and published funeral prices
+# must be current. The Prices section always links the latest files.
+/static/standard-0538c8f6e44e5c78779df0bb78f72485.pdf /#prices 301
+/static/torbay_fees-ced3db7019915f5d1954efbf38163a70.pdf /#prices 301
+/static/exeter_devon_fees-3a11f02973a6c363ded59de61bf3a05c.pdf /#prices 301
+/static/terms_business-96a7daa81b8e87181d27c40d7c935e32.pdf /#prices 301
+/static/disclosure-776b4396361114774a2cb9d8c7b132ad.pdf /#prices 301
+/static/optional_extras-992e8c955f41f44b03cb21569fda9dca.pdf /#prices 301
+/static/complaints-9930253cdc8b79a096543fd1e792bc4e.pdf /#prices 301
+/static/pre_paid_info-8d928a3455c95bbe342ee1f18abe185f.pdf /#prices 301
+
+# Gatsby's old /index.html style path
+/index.html / 301
+/favicon.ico /favicon.png 301

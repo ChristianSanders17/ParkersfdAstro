@@ -1,0 +1,78 @@
+---
+// Renders either a local image (optimised at build time by Astro) or a
+// Sanity image (resized on Sanity's CDN), with responsive srcsets.
+import { Picture } from 'astro:assets';
+import { createImageUrlBuilder } from '@sanity/image-url';
+import type { Img } from '../lib/content';
+import { sanityConfig } from '../lib/content';
+
+interface Props {
+  img: Img;
+  /** Rendered widths to generate, in px. */
+  widths: number[];
+  sizes: string;
+  /** Crop to this aspect ratio (width / height). */
+  aspect?: number;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+  fetchpriority?: 'high' | 'low' | 'auto';
+}
+
+const { img, widths, sizes, aspect, class: className, loading = 'lazy', fetchpriority } = Astro.props;
+const largest = Math.max(...widths);
+
+let sanity: { src: string; srcset: string; width: number; height: number } | undefined;
+if (img.kind === 'sanity') {
+  const builder = createImageUrlBuilder({
+    projectId: sanityConfig.projectId!,
+    dataset: sanityConfig.dataset,
+  });
+  const ratio = aspect ?? img.width / img.height;
+  const url = (w: number) => {
+    let b = builder.image(img.source).width(w).auto('format').quality(80);
+    if (aspect) b = b.height(Math.round(w / aspect)).fit('crop');
+    return b.url();
+  };
+  sanity = {
+    src: url(largest),
+    srcset: widths.map((w) => `${url(w)} ${w}w`).join(', '),
+    width: largest,
+    height: Math.round(largest / ratio),
+  };
+}
+const localHeight = aspect ? Math.round(largest / aspect) : undefined;
+---
+
+{
+  img.kind === 'local' ? (
+    <Picture
+      src={img.src}
+      alt={img.alt}
+      widths={widths.filter((w) => w <= img.src.width)}
+      sizes={sizes}
+      width={Math.min(largest, img.src.width)}
+      height={localHeight}
+      fit={aspect ? 'cover' : undefined}
+      formats={['avif', 'webp']}
+      fallbackFormat="jpg"
+      class={className}
+      loading={loading}
+      fetchpriority={fetchpriority}
+      decoding="async"
+    />
+  ) : (
+    <img
+      src={sanity!.src}
+      srcset={sanity!.srcset}
+      sizes={sizes}
+      width={sanity!.width}
+      height={sanity!.height}
+      alt={img.alt}
+      class={className}
+      loading={loading}
+      fetchpriority={fetchpriority}
+      decoding="async"
+      style={img.lqip ? `background-image:url(${img.lqip});background-size:cover` : undefined}
+    />
+  )
+}

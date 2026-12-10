@@ -1,0 +1,20 @@
+---
+// Shown only when the form is posted without JavaScript (the normal
+// form shows its confirmation inline).
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout title="Thank you" noindex>
+  <Header />
+  <main id="main" class="section">
+    <div class="container narrow" style="text-align:center">
+      <p class="eyebrow" style="justify-content:center">Message sent</p>
+      <h1 style="font-size:clamp(2rem,1.4rem + 2.4vw,3rem)">Thank you for getting in touch</h1>
+      <p class="lead">We'll be in touch soon. If it's urgent, please call us. We're here 24 hours a day.</p>
+      <div class="btn-row" style="justify-content:center"><a href="/" class="btn btn--dark">Back to the home page</a></div>
+    </div>
+  </main>
+  <Footer />
+</Layout>
