@@ -10,9 +10,9 @@ The website for Parker's Independent Family Funeral Directors (parkersfd.co.uk).
 | | |
 | --- | --- |
 | Live site | https://www.parkersfd.co.uk |
-| Sanity project ID | _set after setup_ (see step 2 below) |
+| Sanity project ID | `urtr0soc` |
 | Dataset | `production` (public: no token needed to read published content) |
-| Hosted Studio | https://parkersfd.sanity.studio (after first deploy) |
+| Hosted Studio | https://parkersfd.sanity.studio |
 | Repository | https://github.com/ChristianSanders17/ParkersfdAstro |
 | Node | 24 (`.node-version`); Astro needs ≥ 22.23 |
 
@@ -159,7 +159,7 @@ settings) rather than deleting it straight away.
 ### 5. GitHub settings
 
 - Secrets and variables → Actions: secret `SANITY_AUTH_TOKEN` (Sanity API
-  token with *Deploy Studio* permission) and variable `SANITY_PROJECT_ID`.
+  token with *Deploy Studio* permission).
 - Code security: turn on Dependabot alerts and security updates.
 - Actions → *Deploy Sanity Studio* → Run workflow once to check the token.
 

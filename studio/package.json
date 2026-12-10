@@ -7,7 +7,7 @@
     "dev": "sanity dev",
     "build": "sanity build --yes",
     "deploy": "sanity deploy --schema-required",
-    "import-seed": "sanity dataset import seed/content.ndjson production --replace"
+    "import-seed": "sanity dataset import seed/content.ndjson --dataset production --replace"
   },
   "engines": {
     "node": ">=22.21"

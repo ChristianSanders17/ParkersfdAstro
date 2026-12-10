@@ -4,7 +4,7 @@ import {visionTool} from '@sanity/vision'
 import {schemaTypes, SINGLETONS} from './schemaTypes'
 import {structure} from './structure'
 
-const projectId = process.env.SANITY_STUDIO_PROJECT_ID || 'REPLACE_WITH_PROJECT_ID'
+const projectId = process.env.SANITY_STUDIO_PROJECT_ID || 'urtr0soc'
 const dataset = process.env.SANITY_STUDIO_DATASET || 'production'
 
 const singletonTypes = new Set(SINGLETONS.map((s) => s.type))
