@@ -33,9 +33,10 @@ jobs:
           - name: studio
             dir: studio
             build: npx sanity build --yes
-            # The Studio's tsconfig is self-contained, so it doesn't need the
-            # root packages (matches deploy-studio.yml).
-            root_install: false
+            # The Studio build also reads the root tsconfig.json (extends
+            # astro/tsconfigs/strict), so it needs the root packages too.
+            # Matches deploy-studio.yml.
+            root_install: true
     name: ${{ matrix.name }}
     defaults:
       run:

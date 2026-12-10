@@ -27,7 +27,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: studio/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            studio/package-lock.json
+      # The Studio build's bundler also reads the site's root tsconfig.json
+      # (which extends astro/tsconfigs/strict) for files outside the Studio's
+      # own tsconfig, e.g. in node_modules. So install the site's packages too.
+      - run: npm ci
+        working-directory: .
       - run: npm ci
       - run: npx sanity deploy --yes --schema-required
         env:
