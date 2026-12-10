@@ -34,8 +34,11 @@ const year = new Date().getFullYear();
     <div class="footer__logos">
       <p class="footer__heading">Members of</p>
       <div class="footer__logo-row">
-        <Image src={saif} alt="SAIF – National Society of Allied and Independent Funeral Directors" width={110} />
         <Image src={nafd} alt="NAFD – National Association of Funeral Directors" width={84} />
+        <!-- SAIF's logo isn't round, so it sits in a white disc the size of the NAFD roundel. -->
+        <span class="footer__disc">
+          <Image src={saif} alt="SAIF – National Society of Allied and Independent Funeral Directors" width={160} />
+        </span>
       </div>
     </div>
   </div>
@@ -53,12 +56,35 @@ const year = new Date().getFullYear();
   @media (min-width: 1000px) { .footer__grid { grid-template-columns: 1.6fr 1fr 1fr 1.2fr; } }
   .footer__brand { font-family: var(--font-brand); font-size: 2.4rem; line-height: 1; color: var(--white); margin-bottom: 12px; }
   .footer__heading { font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.78rem; color: var(--gold); margin-bottom: 12px; }
-  .footer__office { font-style: normal; display: grid; }
+  /* align-content: start stops the lines spreading out when the column is
+     stretched to the height of the tallest footer column. */
+  .footer__office { font-style: normal; display: grid; align-content: start; }
+  /* Keeps the heading-to-first-line gap it had on desktop before the fix above. */
+  @media (min-width: 1000px) {
+    .footer__office .footer__heading { margin-bottom: 28px; }
+    /* Drops the logos so their tops line up with the top of the letters on
+       the first address line and the text under "Parker's". */
+    .footer__logos .footer__heading { margin-bottom: 35px; }
+  }
   .footer__contact { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
   .footer__contact li { display: flex; align-items: center; gap: 10px; }
   .footer__contact :global(svg) { width: 18px; height: 18px; color: var(--gold); flex: none; }
   .footer a { color: var(--white); text-decoration: none; }
   .footer a:hover { color: var(--gold); }
-  .footer__logo-row { display: flex; align-items: center; gap: 20px; background: var(--white); border-radius: var(--radius); padding: 14px 18px; width: fit-content; }
+  .footer__logo-row { display: flex; align-items: center; gap: 24px; }
+  .footer__disc {
+    position: relative; flex: none;
+    width: 84px; height: 84px; border-radius: 50%;
+    background: var(--white); overflow: hidden;
+  }
+  /* The SAIF file has a lot of empty space around the artwork, so it's drawn
+     slightly wider than the disc; only that empty margin is cropped. Centred
+     absolutely (grid centring pins an oversized item to the corner), with a
+     small nudge left because the artwork sits a little right of centre in its file. */
+  .footer__disc :global(img) {
+    position: absolute; left: 50%; top: 50%;
+    width: 100px; height: auto; max-width: none;
+    transform: translate(calc(-50% - 2px), -50%);
+  }
   .footer__bottom { border-top: 1px solid rgb(255 255 255 / 0.08); padding-block: 18px; font-size: 0.85rem; color: #9d9a92; }
 </style>

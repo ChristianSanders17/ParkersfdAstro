@@ -25,8 +25,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const site = Astro.site!.href.replace(/\/$/, '');
 const ogImage = await getImage({ src: shopImage, width: 1200, format: 'jpg' });
 const logo = await getImage({ src: roseImage, width: 256, format: 'png' });
-const favicon = await getImage({ src: roseImage, width: 64, format: 'png' });
-const touchIcon = await getImage({ src: roseImage, width: 180, format: 'png' });
 const tel = settings.phone.replace(/\s/g, '');
 
 // One connected graph: the organisation plus each office as a LocalBusiness.
@@ -77,8 +75,10 @@ const jsonLd = JSON.stringify({
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#252626" />
-    <link rel="icon" type="image/png" href={favicon.src} />
-    <link rel="apple-touch-icon" href={touchIcon.src} />
+    <!-- The gold Parker's "P" (from the old site's favicon), drawn from the Beurre font. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <meta property="og:type" content="website" />
