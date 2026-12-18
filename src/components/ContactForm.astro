@@ -2,6 +2,8 @@
 // Contact form. Posts to /api/contact (a Cloudflare Worker route), which
 // checks the Turnstile token and emails the enquiry to Parker's.
 // Turnstile replaces the old Google reCAPTCHA; it's usually invisible.
+// Turnstile is only loaded once someone starts using the form, so visitors
+// who never touch it get no Cloudflare cookies or third-party requests.
 
 // Cloudflare's "always passes" test site key is used until a real one is set.
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
@@ -33,7 +35,8 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x0000000000000000
     <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
   </div>
 
-  <div class="cf-turnstile" data-sitekey={siteKey} data-theme="light" data-size="flexible"></div>
+  <!-- Turnstile widget: rendered here on first use (see the script below). -->
+  <div class="turnstile" data-turnstile data-sitekey={siteKey}></div>
 
   <div class="form-actions">
     <button type="submit" class="btn btn--gold">Send message</button>
@@ -42,27 +45,109 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x0000000000000000
   <noscript><p class="form-status form-status--error">Please turn on JavaScript to send this form, or call or email us instead.</p></noscript>
 </form>
 
-<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-
 <script>
+  type TurnstileApi = {
+    render: (el: HTMLElement, options: Record<string, unknown>) => string;
+    reset: (widgetId: string) => void;
+  };
   declare global {
-    interface Window { turnstile?: { reset: (el?: Element | string) => void } }
+    interface Window { turnstile?: TurnstileApi; onTurnstileLoad?: () => void }
   }
+
+  // Load Cloudflare's Turnstile script once, on demand.
+  let api: Promise<TurnstileApi> | undefined;
+  const loadTurnstile = () =>
+    (api ??= new Promise<TurnstileApi>((resolve, reject) => {
+      window.onTurnstileLoad = () => resolve(window.turnstile!);
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad';
+      script.async = true;
+      script.onerror = () => {
+        api = undefined; // let a later attempt try again
+        script.remove();
+        reject(new Error('Turnstile failed to load'));
+      };
+      document.head.appendChild(script);
+    }));
 
   for (const form of document.querySelectorAll<HTMLFormElement>('[data-contact-form]')) {
     const status = form.querySelector<HTMLElement>('[data-status]')!;
     const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const box = form.querySelector<HTMLElement>('[data-turnstile]')!;
 
     const show = (msg: string, kind: 'ok' | 'error' | '' = '') => {
       status.textContent = msg;
       status.className = `form-status${kind ? ` form-status--${kind}` : ''}`;
     };
 
+    // --- Turnstile, rendered the first time someone uses the form ----------
+    let widget: Promise<string> | undefined;
+    let token = '';
+    let waiting: ((token: string) => void)[] = [];
+
+    const startTurnstile = () =>
+      (widget ??= loadTurnstile()
+        .then((ts) =>
+          ts.render(box, {
+            sitekey: box.dataset.sitekey,
+            theme: 'light',
+            size: 'flexible',
+            callback: (t: string) => {
+              token = t;
+              for (const done of waiting.splice(0)) done(t);
+            },
+            'expired-callback': () => (token = ''),
+            'error-callback': () => {
+              token = '';
+            },
+          }),
+        )
+        .catch((err) => {
+          widget = undefined;
+          throw err;
+        }));
+
+    // Resolves with a token, or '' if none arrives in time (e.g. the visitor
+    // has been shown a checkbox and hasn't ticked it yet).
+    const waitForToken = (ms: number) =>
+      token
+        ? Promise.resolve(token)
+        : new Promise<string>((resolve) => {
+            const done = (t: string) => {
+              clearTimeout(timer);
+              resolve(t);
+            };
+            const timer = setTimeout(() => {
+              waiting = waiting.filter((w) => w !== done);
+              resolve('');
+            }, ms);
+            waiting.push(done);
+          });
+
+    form.addEventListener('focusin', () => void startTurnstile().catch(() => {}));
+    form.addEventListener('pointerdown', () => void startTurnstile().catch(() => {}));
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!form.reportValidity()) return;
 
       button.disabled = true;
+      if (!token) {
+        show('Just checking you’re not a robot…');
+        try {
+          await startTurnstile();
+        } catch {
+          show('Sorry, the spam check could not load. Please try again, or call or email us instead.', 'error');
+          button.disabled = false;
+          return;
+        }
+        if (!(await waitForToken(20000))) {
+          show('Please complete the check above, then press Send again.', 'error');
+          button.disabled = false;
+          return;
+        }
+      }
+
       show('Sending…');
       try {
         const res = await fetch(form.action, {
@@ -81,7 +166,10 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x0000000000000000
         show('Sorry, the message could not be sent. Please check your connection, or call us.', 'error');
       } finally {
         button.disabled = false;
-        window.turnstile?.reset(form.querySelector('.cf-turnstile') ?? undefined);
+        // Each token can only be used once: get a fresh one for next time.
+        token = '';
+        const id = await widget?.catch(() => undefined);
+        if (id !== undefined) window.turnstile?.reset(id);
       }
     });
   }
@@ -93,7 +181,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x0000000000000000
     border-radius: var(--radius-lg); padding: clamp(22px, 4vw, 40px); box-shadow: var(--shadow);
   }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .cf-turnstile { margin: 4px 0 18px; min-height: 65px; }
+  .turnstile { margin: 4px 0 18px; min-height: 65px; }
   .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
   .form-status { margin: 0; font-weight: 600; }
   :global(.form-status--ok) { color: var(--ok); }
