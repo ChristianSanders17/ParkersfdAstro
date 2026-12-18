@@ -27,7 +27,7 @@ const mapLink = (q: string) => `https://www.google.com/maps/search/?api=1&query=
     <section class="hero">
       <Image
         img={hero.image}
-        widths={[640, 960, 1280, 1920, 2400]}
+        widths={[640, 828, 1080, 1280, 1440, 1680, 1920, 2400]}
         sizes="100vw"
         class="hero__img"
         loading="eager"
@@ -73,7 +73,7 @@ const mapLink = (q: string) => `https://www.google.com/maps/search/?api=1&query=
           <RichText value={about.body} />
         </div>
         <div class="photo photo--portrait">
-          <Image img={about.image} widths={[480, 720, 960]} sizes="(min-width: 900px) 45vw, 100vw" aspect={4 / 5} />
+          <Image img={about.image} widths={[380, 520, 680, 780, 910, 1040]} sizes="(min-width: 900px) min(520px, calc(50vw - 50px)), min(520px, calc(100vw - 32px))" aspect={4 / 5} />
         </div>
       </div>
     </section>
@@ -88,7 +88,7 @@ const mapLink = (q: string) => `https://www.google.com/maps/search/?api=1&query=
             <RichText value={team.body} />
           </div>
           <div class="photo">
-            <Image img={team.groupPhoto} widths={[480, 720, 960, 1200]} sizes="(min-width: 900px) 45vw, 100vw" aspect={1} />
+            <Image img={team.groupPhoto} widths={[380, 550, 680, 780, 910, 1100, 1380]} sizes="(min-width: 900px) min(550px, calc(50vw - 50px)), calc(100vw - 32px)" aspect={1} />
           </div>
         </div>
         <ul class="team">
@@ -96,7 +96,7 @@ const mapLink = (q: string) => `https://www.google.com/maps/search/?api=1&query=
             team.members.map((m) => (
               <li class="team__card">
                 <div class="team__photo">
-                  <Image img={m.photo} widths={[240, 360, 480]} sizes="(min-width: 1000px) 16vw, (min-width: 600px) 30vw, 45vw" aspect={4 / 5} />
+                  <Image img={m.photo} widths={[180, 240, 320, 360, 440, 540]} sizes="(min-width: 1000px) min(180px, calc((100vw - 164px) / 6)), (min-width: 600px) calc((100vw - 60px) / 3), calc((100vw - 52px) / 2)" aspect={4 / 5} />
                 </div>
                 <span class="team__name">{m.name}</span>
               </li>
@@ -199,7 +199,16 @@ const mapLink = (q: string) => `https://www.google.com/maps/search/?api=1&query=
           {
             transport.images.map((img, i) => (
               <div class:list={['photo', `gallery__item gallery__item--${i}`]}>
-                <Image img={img} widths={[480, 800, 1200]} sizes="(min-width: 900px) 50vw, 100vw" aspect={i === 2 ? 16 / 10 : 4 / 3} />
+                <Image
+                  img={img}
+                  widths={[340, 480, 580, 680, 800, 960, 1180, 1400, 1800, 2360]}
+                  sizes={
+                    i === 2
+                      ? '(min-width: 760px) min(1180px, calc(100vw - 60px)), calc(100vw - 32px)'
+                      : '(min-width: 760px) min(580px, calc((100vw - 80px) / 2)), calc(100vw - 32px)'
+                  }
+                  aspect={i === 2 ? 16 / 10 : 4 / 3}
+                />
               </div>
             ))
           }
