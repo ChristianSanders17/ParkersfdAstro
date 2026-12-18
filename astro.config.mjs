@@ -16,6 +16,9 @@ export default defineConfig({
   }),
   // No Astro sessions are used, so don't make Cloudflare provision a KV namespace.
   session: false,
+  // Put the (small) CSS straight into each page instead of separate files,
+  // so the browser can start drawing without waiting on extra requests.
+  build: { inlineStylesheets: 'always' },
   integrations: [sitemap({ filter: (page) => !page.includes('/thank-you') })],
   image: {
     remotePatterns: [{ protocol: 'https', hostname: 'cdn.sanity.io' }],

@@ -1,9 +1,13 @@
 ---
-import '@fontsource/open-sans/400.css';
-import '@fontsource/open-sans/600.css';
-import '@fontsource/open-sans/700.css';
-import '@fontsource/merriweather/400.css';
-import '@fontsource/merriweather/700.css';
+// Latin subset only: it covers English text, £, accented letters like é,
+// curly quotes and dashes. The other subsets only bulk up the CSS. (These
+// single-subset files have no unicode-range, so don't add latin-ext here too:
+// every visitor would then download both.)
+import '@fontsource/open-sans/latin-400.css';
+import '@fontsource/open-sans/latin-600.css';
+import '@fontsource/open-sans/latin-700.css';
+import '@fontsource/merriweather/latin-400.css';
+import '@fontsource/merriweather/latin-700.css';
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
 import shopImage from '../assets/images/shopv2.png';
