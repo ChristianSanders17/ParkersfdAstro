@@ -20,7 +20,7 @@
     "url": "https://github.com/ChristianSanders17/ParkersfdAstro"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/sitemap": "^3.7.8",
     "@fontsource/merriweather": "^5.3.1",
     "@fontsource/open-sans": "^5.3.1",
